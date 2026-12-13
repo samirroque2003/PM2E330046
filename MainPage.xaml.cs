@@ -3,8 +3,6 @@ using Microsoft.Maui.Maps;
 
 namespace MiPrimerMapa
 {
-
-
     public partial class MainPage : ContentPage
     {
         // Centro actual del mapa (inicia en el primer punto)
@@ -12,6 +10,9 @@ namespace MiPrimerMapa
         private readonly Location puntoSucursalJuticalpa = new Location(14.6667, -86.2167);
         private readonly Location puntoSucursalTegucigalpa = new Location(14.0723, -87.1921);
         private readonly Location puntoSucursalCatacamas = new Location(14.8333, -85.8833);
+
+        private const double LimiteEntregaGratisKm = 25.0;
+        private const double LimiteCoberturaPagoKm = 100.0;
 
         public MainPage()
         {
@@ -71,16 +72,14 @@ namespace MiPrimerMapa
                     Distance.FromKilometers(kilometros)));
         }
 
-        private const double LimiteEntregaGratisKm = 25.0;
-
-        private (bool EsGratis, double DistanciaKm, string OrigenNombre) EvaluarEntrega(Location destinoEntrega)
+        private (string TipoEntrega, double DistanciaKm, string OrigenNombre, Location OrigenUbicacion) EvaluarEntrega(Location destinoEntrega)
         {
             var sucursales = new[]
             {
-        (Nombre: "Sucursal 1 (Tegucigalpa)", Ubicacion: puntoSucursalTegucigalpa),
-        (Nombre: "Sucursal 2 (Juticalpa)", Ubicacion: puntoSucursalJuticalpa),
-        (Nombre: "Sucursal 3 (Catacamas)", Ubicacion: puntoSucursalCatacamas)
-    };
+                (Nombre: "Sucursal 1 (Tegucigalpa)", Ubicacion: puntoSucursalTegucigalpa),
+                (Nombre: "Sucursal 2 (Juticalpa)", Ubicacion: puntoSucursalJuticalpa),
+                (Nombre: "Sucursal 3 (Catacamas)", Ubicacion: puntoSucursalCatacamas)
+            };
 
             var sucursalMasCercana = sucursales
                 .OrderBy(s => Location.CalculateDistance(s.Ubicacion, destinoEntrega, DistanceUnits.Kilometers))
@@ -91,9 +90,34 @@ namespace MiPrimerMapa
                 destinoEntrega,
                 DistanceUnits.Kilometers);
 
-            bool esGratis = distanciaKm <= LimiteEntregaGratisKm;
-            return (esGratis, distanciaKm, sucursalMasCercana.Nombre);
-        }  
+            string tipoEntrega;
+            if (distanciaKm <= LimiteEntregaGratisKm)
+            {
+                tipoEntrega = "Entrega gratis";
+            }
+            else if (distanciaKm <= LimiteCoberturaPagoKm)
+            {
+                tipoEntrega = "Entrega con pago";
+            }
+            else
+            {
+                tipoEntrega = "Fuera de cobertura";
+            }
+
+            return (tipoEntrega, distanciaKm, sucursalMasCercana.Nombre, sucursalMasCercana.Ubicacion);
+        }
+
+        private void OnSucursalMasCercanaClicked(object sender, EventArgs e)
+        {
+            var entrega = EvaluarEntrega(estoyAqui);
+
+            lblEstado.Text = $"{entrega.OrigenNombre} ({entrega.DistanciaKm:F1} km): {entrega.TipoEntrega}";
+
+            Mapa.MoveToRegion(
+                MapSpan.FromCenterAndRadius(
+                    entrega.OrigenUbicacion,
+                    Distance.FromKilometers(10)));
+        }
 
         private void OnAcercarClicked(object sender, EventArgs e) => MirarPunto(1);
 
@@ -126,24 +150,18 @@ namespace MiPrimerMapa
                     return;
                 }
 
-                // Paso 4: Mostrar coordenadas y centrar el mapa
-                lblEstado.Text = $"Latitud: {ubicacion.Latitude:F5}\nLongitud: {ubicacion.Longitude:F5}";
-
+                // Paso 4: Mostrar coordenadas, mantener sucursales y centrar el mapa
                 estoyAqui = new Location(ubicacion.Latitude, ubicacion.Longitude);
+                AgregarPinesIniciales();
+
+                var entrega = EvaluarEntrega(estoyAqui);
+                lblEstado.Text = $"Latitud: {ubicacion.Latitude:F5}\nLongitud: {ubicacion.Longitude:F5}\n" +
+                                 $"{entrega.OrigenNombre} ({entrega.DistanciaKm:F1} km): {entrega.TipoEntrega}";
 
                 Mapa.MoveToRegion(
                     MapSpan.FromCenterAndRadius(
                         estoyAqui,
                         Distance.FromKilometers(1)));
-
-                Mapa.Pins.Clear();
-                Mapa.Pins.Add(new Pin
-                {
-                    Label = "Mi ubicación",
-                    Address = "GPS actual",
-                    Location = estoyAqui,
-                    Type = PinType.Place
-                });
             }
             catch (FeatureNotEnabledException)
             {
