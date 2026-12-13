@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:maps="http://schemas.microsoft.com/dotnet/2021/maui/maps"
+             x:Class="MiPrimerMapa.MainPage">
+
+    <Grid RowDefinitions="*,Auto,Auto" Padding="10" RowSpacing="10">
+
+        <!-- Mapa ocupando el espacio disponible -->
+        <maps:Map Grid.Row="0" x:Name="Mapa" />
+
+        <!-- Botones distribuidos y con ajuste automático en pantallas pequeñas -->
+        <FlexLayout Grid.Row="1"
+                    Wrap="Wrap"
+                    JustifyContent="Center"
+                    AlignItems="Center"
+                    Direction="Row">
+            <Button Text="Acercar" Clicked="OnAcercarClicked" Margin="4" />
+            <Button Text="Alejar" Clicked="OnAlejarClicked" Margin="4" />
+            <Button Text="Mi ubicación" Clicked="OnObtenerCoordenadasClicked" Margin="4" />
+            <Button Text="Sucursal más cercana" Clicked="OnObtenerCoordenadasClicked" Margin="4" />
+        </FlexLayout>
+
+        <!-- Barra de estado debajo de los botones -->
+        <Border Grid.Row="2"
+                BackgroundColor="#102CB2"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 8"
+                Padding="10">
+            <Label x:Name="lblEstado"
+                   Text="Toca un botón"
+                   TextColor="White"
+                   FontSize="16"
+                   HorizontalTextAlignment="Center" />
+        </Border>
+
+    </Grid>
+
+</ContentPage>
